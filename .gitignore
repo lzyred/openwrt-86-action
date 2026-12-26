@@ -1,0 +1,11 @@
+/output/
+/lede/
+/ci-out/
+*.log
+__pycache__/
+.DS_Store
+.env*
+/plan/
+/release/
+/release-notes.md
+/package.diff

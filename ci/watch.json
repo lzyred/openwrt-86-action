@@ -1,0 +1,18 @@
+{
+  "luci": {
+    "repo": "coolsnowwolf/luci",
+    "ref": "refs/heads/openwrt-25.12",
+    "paths": [
+      "applications/luci-app-homeproxy",
+      "applications/luci-app-ddns",
+      "applications/luci-app-vlmcsd",
+      "themes/luci-theme-argon",
+      "modules/luci-base"
+    ]
+  },
+  "packages": {
+    "repo": "coolsnowwolf/packages",
+    "ref": "HEAD",
+    "paths": ["net/sing-box", "net/ddns-scripts", "net/vlmcsd", "lang/golang"]
+  }
+}

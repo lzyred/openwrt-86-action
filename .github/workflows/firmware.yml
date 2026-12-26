@@ -1,0 +1,110 @@
+name: LEDE x86-64
+on:
+  push:
+    branches: [main]
+    paths: [feeds.lock]
+  schedule:
+    - cron: '17 0 1 1,4,7,10 *'
+    - cron: '37 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 构建方式
+        type: choice
+        options: [manual, locked, poll]
+        default: manual
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lede-x86-64
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compare plugin directories
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ github.event_name == 'push' && 'locked' || inputs.mode || (github.event.schedule == '17 0 1 1,4,7,10 *' && 'quarter' || 'poll') }}
+        run: |
+          bash ci/baseline.sh
+          python3 ci/plan.py "$MODE" plan | tee -a "$GITHUB_OUTPUT"
+          cat plan/notes.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: steps.plan.outputs.build == 'true'
+        with:
+          name: plan
+          path: plan/
+          retention-days: 3
+
+  compile:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: plan
+      - name: Build BIOS and UEFI from scratch
+        run: |
+          bash ci/build.sh > build.log 2>&1 &
+          pid=$!
+          while kill -0 "$pid" 2>/dev/null; do
+            tail -c 350 build.log
+            df -h /
+            sleep 45
+          done
+          wait "$pid" || { tail -c 4000 build.log; exit 1; }
+          tail -c 1200 build.log
+          bash ci/export.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: build.log
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified
+          path: |
+            release/
+            release-notes.md
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    needs: compile
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified
+      - name: Publish verified firmware
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release
+          sha256sum -c sha256sums
+          gh release create "lede-x86-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" ./* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "LEDE x86-64 $(date -u +%F) #$GITHUB_RUN_NUMBER" \
+            --notes-file ../release-notes.md
