@@ -57,8 +57,9 @@ manifest=${manifests[0]}
 for package in luci-app-homeproxy sing-box luci-app-vlmcsd luci-app-ddns ddns-scripts_aliyun; do
     grep -E "^$package " "$manifest" || exit 1
 done
+disks=("${manifest%.manifest}-squashfs-combined.vmdk" "${manifest%.manifest}-squashfs-combined-efi.vmdk")
 images=("${manifest%.manifest}-squashfs-combined.img.gz" "${manifest%.manifest}-squashfs-combined-efi.img.gz")
-for image in "${images[@]}"; do
+for image in "${images[@]}" "${disks[@]}"; do
     [[ -s "$image" ]] || { echo "Missing $image" >&2; exit 1; }
 done
 grep -q '^luci-theme-argon ' "$manifest" || exit 1
@@ -71,7 +72,12 @@ for image in "${images[@]}"; do
     python3 "$source_dir/../verify-image.py" "$image" "$kernel" "$rootfs" | tee -a "$stage/partitions.txt"
     grep -F " *$image" sha256sums | sha256sum -c -
 done
-cp "${images[@]}" "$manifest" "$source_dir"/{.config,../feeds.lock,../clean.diffconfig,../router.conf} "$stage/"
+for disk in "${disks[@]}"; do
+    grep -F " *$disk" sha256sums | sha256sum -c -
+    qemu-img check -f vmdk "$disk"
+    python3 "$source_dir/../verify-image.py" "$disk" "$kernel" "$rootfs" | tee -a "$stage/partitions.txt"
+done
+cp "${images[@]}" "${disks[@]}" "$manifest" "$source_dir"/{.config,../feeds.lock,../clean.diffconfig,../router.conf} "$stage/"
 cd "$stage"
 sha256sum .config * > sha256sums
 sha256sum -c sha256sums
