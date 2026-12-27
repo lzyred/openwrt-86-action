@@ -21,7 +21,7 @@
 | 手动 manual | 检查上游并强制执行一次全新构建。 |
 | 手动 locked | 使用当前 main 的 feeds.lock，适合重建已知版本。 |
 | 手动 poll | 立即执行一次目录检查。 |
-| 推送 feeds.lock | 在 main 按提交的锁文件构建。单独改配置后可用 manual 或 locked 触发。 |
+| 推送 feeds.lock 或 .github/workflows/firmware.yml | 在 main 按提交的锁文件构建。单独改配置后可用 manual 或 locked 触发。 |
 
 在 Actions → LEDE x86-64 → Run workflow 选 main 和模式。定时任务可能排队。GitHub 可能在公共仓库连续 60 天无活动后停用定时任务，可在 Actions 中重新启用。
 

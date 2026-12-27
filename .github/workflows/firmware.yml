@@ -2,7 +2,7 @@ name: LEDE x86-64
 on:
   push:
     branches: [main]
-    paths: [feeds.lock]
+    paths: [feeds.lock, .github/workflows/firmware.yml]
   schedule:
     - cron: '17 0 1 1,4,7,10 *'
     - cron: '37 */6 * * *'
@@ -72,7 +72,8 @@ jobs:
           done
           wait "$pid" || { tail -c 4000 build.log; exit 1; }
           tail -c 1200 build.log
-          bash ci/export.sh
+      - name: Verify and export release assets
+        run: bash ci/export.sh 2>&1 | tee -a build.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

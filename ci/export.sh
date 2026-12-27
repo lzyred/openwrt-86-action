@@ -2,7 +2,9 @@
 set -euo pipefail
 shopt -s nullglob
 dirs=(ci-out/*-*)
-[[ ${#dirs[@]} == 1 && -d ${dirs[0]} ]]
+[[ ${#dirs[@]} == 1 && -d ${dirs[0]} ]] || { echo "Expected one verified build directory" >&2; exit 1; }
+[[ -r ${dirs[0]} && -x ${dirs[0]} ]] || { echo "Cannot read ${dirs[0]} as $(id -u)" >&2; exit 1; }
+(cd "${dirs[0]}" && sha256sum -c sha256sums)
 mkdir release
 cp "${dirs[0]}"/* release/
 cp "${dirs[0]}/.config" release/config.full

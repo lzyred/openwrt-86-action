@@ -78,6 +78,9 @@ sha256sum -c sha256sums
 release="$export_dir/$(date -u +%Y%m%dT%H%M%SZ)-$(git -C "$source_dir" rev-parse --short HEAD)"
 cd "$export_dir"
 test ! -e "$release"
+# The Actions runner exports files under a different uid from the builder.
+chmod 755 "$stage"
+chmod 644 "$stage"/.config "$stage"/*
 mv "$stage" "$release"
 trap - EXIT
 echo "Verified release: $release"
