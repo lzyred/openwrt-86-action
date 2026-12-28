@@ -4,6 +4,7 @@
     "ref": "refs/heads/openwrt-25.12",
     "paths": [
       "applications/luci-app-homeproxy",
+      "applications/luci-app-autoreboot",
       "applications/luci-app-ddns",
       "applications/luci-app-vlmcsd",
       "themes/luci-theme-argon",

@@ -9,3 +9,4 @@ __pycache__/
 /release/
 /release-notes.md
 /package.diff
+/.build-cache/

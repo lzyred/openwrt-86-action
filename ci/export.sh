@@ -10,6 +10,7 @@ cp "${dirs[0]}"/* release/
 cp "${dirs[0]}/.config" release/config.full
 cmp plan/feeds.lock release/feeds.lock
 cat plan/notes.md > release-notes.md
+echo "缓存策略：${BUILD_CACHE:-off}" >> release-notes.md
 echo "LEDE x86-64-2026.12.20-4.1 · 构建仓库 $GITHUB_SHA" >> release-notes.md
 echo 'VMware：传统 BIOS 选 combined.vmdk，UEFI 选 combined-efi.vmdk。将现有磁盘挂载到 x86-64 虚拟机，首次启动请隔离网络。' >> release-notes.md
 echo '### 与上次成功版本的软件包差异' >> release-notes.md
@@ -26,6 +27,7 @@ mv package.diff release/packages.diff
 cd release
 printf 'repository %s\n' "$GITHUB_SHA" > build.txt
 grep '^LEDE_COMMIT=' ../first-build.sh >> build.txt
+echo "BUILD_CACHE=${BUILD_CACHE:-off}" >> build.txt
 rm sha256sums
 sha256sum * > sha256sums
 sha256sum -c sha256sums

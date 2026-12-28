@@ -13,6 +13,11 @@ on:
         type: choice
         options: [manual, locked, poll]
         default: manual
+      cache_mode:
+        description: 缓存策略（定时和推送始终从零构建）
+        type: choice
+        options: ['off', downloads, ccache]
+        default: 'off'
 
 permissions:
   contents: read
@@ -53,6 +58,8 @@ jobs:
     if: needs.plan.outputs.build == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 355
+    env:
+      BUILD_CACHE: ${{ github.event_name == 'workflow_dispatch' && inputs.cache_mode || 'off' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,7 +68,23 @@ jobs:
         with:
           name: plan
           path: plan
-      - name: Build BIOS and UEFI from scratch
+      - name: Restore downloaded archives
+        if: env.BUILD_CACHE != 'off'
+        uses: actions/cache@v4
+        with:
+          path: .build-cache/dl
+          key: dl-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('first-build.sh', 'plan/feeds.lock', 'clean.diffconfig') }}
+          restore-keys: |
+            dl-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Restore compatible compiler objects
+        if: env.BUILD_CACHE == 'ccache'
+        uses: actions/cache@v4
+        with:
+          path: .build-cache/ccache
+          key: cc-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Dockerfile', 'first-build.sh', 'plan/feeds.lock') }}-${{ hashFiles('clean.diffconfig') }}
+          restore-keys: |
+            cc-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Dockerfile', 'first-build.sh', 'plan/feeds.lock') }}-
+      - name: Build BIOS and UEFI in an empty workspace
         run: |
           bash ci/build.sh > build.log 2>&1 &
           pid=$!

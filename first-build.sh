@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 LEDE_COMMIT=3ff819fe244345af306eb0bd14cc4531b1e48ee8
 if [[ ${1:-} != --inside ]] && { [[ $(uname) == Darwin ]] || [[ ${USE_DOCKER:-0} == 1 ]]; }; then
-    exec bash docker-build.sh "$(basename "$0")"
+    exec bash scripts/docker-build.sh "$(basename "$0")"
 fi
 tag=x86-64-2026.12.20-4.1
 if [[ ! -d lede/.git ]]; then
@@ -28,7 +28,7 @@ elif [[ ! -d feeds/luci/.git ]]; then
         {print}' ../feeds.lock feeds.conf.default > feeds.conf
     ./scripts/feeds update -a
 fi
-if [[ -d /out && -f /inputs/docker-build.sh ]]; then
+if [[ -d /out && -f /inputs/scripts/docker-build.sh ]]; then
     cp ../feeds.lock /out/
 fi
 cd ..
